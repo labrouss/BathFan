@@ -1,12 +1,12 @@
 #pragma once
-#include "sht.h"
+#include "sensor.h"
 #include "fan.h"
 #include "history.h"
 #include "controller.h"
 
 // Shared runtime state (defined in main.cpp)
 struct App {
-  ShtSensor  sensor;
+  HumSensor  sensor;
   Fan        fan;
   History    history;
   EventLog   events;

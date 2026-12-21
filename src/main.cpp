@@ -58,7 +58,7 @@ static void startNetworkServices() {
 
 static void readSensor() {
   float t, rh;
-  if (app.sensor.type() != ShtSensor::NONE && app.sensor.read(t, rh)) {
+  if (app.sensor.type() != HumSensor::NONE && app.sensor.read(t, rh)) {
     t += settings.tempOffset;
     rh = constrain(rh + settings.rhOffset, 0.0f, 100.0f);
     if (!app.sensorOk || isnan(app.rh)) { app.rh = rh; app.tempC = t; }
@@ -106,10 +106,8 @@ void setup() {
   app.events.begin();
   app.ctrl.begin(&app.fan, &app.events);
 
-  Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(100000);
-  if (app.sensor.begin()) Serial.printf("[sht] %s @0x%02X\n", app.sensor.typeName(), app.sensor.address());
-  else Serial.println("[sht] not found");
+  if (app.sensor.begin()) Serial.printf("[sensor] %s\n", app.sensor.typeName());
+  else Serial.println("[sensor] none found (SHT3x/SHT4x on D2/D1, or DHT11/DHT22 OUT on D2)");
 
   // Wi-Fi: non-blocking portal so humidity control keeps running without Wi-Fi
   WiFi.mode(WIFI_STA);

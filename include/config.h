@@ -6,7 +6,7 @@
 
 #define FW_NAME "BathFan"
 #ifndef FW_VERSION
-#define FW_VERSION "26.12.21.2"
+#define FW_VERSION "26.12.21.3"
 #endif
 
 // ---- Pins (NodeMCU v1.0 / Wemos D1 mini labels — identical mapping) ---------------------------------

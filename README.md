@@ -6,7 +6,7 @@ ESP8266 firmware that watches bathroom humidity and runs a 4-pin (server) exhaus
 
 | Feature | Status |
 |---|---|
-| SHT3x / SHT4x sensor, auto-detected, smoothed, calibratable | ✅ |
+| SHT3x / SHT4x or DHT11 / DHT22 sensor, auto-detected, smoothed, calibratable | ✅ |
 | Baseline-relative trigger (handles summer/winter humidity) + absolute backstop | ✅ |
 | Proportional fan speed (min…max duty, ramp-limited) | ✅ |
 | Overrun after clear, min/max runtime, cooldown after max | ✅ |
@@ -69,13 +69,25 @@ All parts below were in the Grobotronics (Greece) catalogue in Dec 2026; any equ
 | J2 | Screw terminals: 5 mm 2P + 2.54 mm 2P | – | 1 + 1 | Fan: power on 5 mm, PWM/TACH on 2.54 mm |
 | J3 | Screw terminal 2.54 mm 5P | – | 1 | Sensor: SCL, SDA, n/c, 3V3, GND |
 | – | 12 V 5 A power supply | 60 W, 5.5×2.1 plug (e.g. SN-12D500) | 1 | Fan draws 3.24 A, more on start-up |
-| – | Humidity sensor | **SHT40** breakout or **SHT30/31 probe** | 1 | I²C 0x44. Auto-detected |
+| – | Humidity sensor | **SHT40** breakout or **SHT30/31 probe** (recommended), or DHT11 / DHT22 | 1 | Auto-detected, see *Sensor options* |
 | – | Fan | Delta PFC1212DE (4-wire PWM) | 1 | Any 12 V 4-wire fan works |
 | – | Perfboard | 70×100 mm double-sided | 1 | 50×70 mm fits if you place parts tightly |
 | – | Female headers 1×15 (NodeMCU) or 1×8 (D1 mini) | 2.54 mm | 2 | Socket for U1. NodeMCU rows are 0.9" (22.86 mm) apart |
 | – | Wire | 0.75 mm² red/black (fan power), thin multi-core (signals) | – | |
 
 **Approximate cost:** about €40 without the NodeMCU and case.
+
+### Sensor options
+
+The firmware detects the sensor at boot, and again every 30 s while none is found:
+
+| Sensor | Wiring to J3 / NodeMCU | Bathroom suitability |
+|---|---|---|
+| **SHT40** / SHT30 / SHT31 (I²C) | VCC → 3V3 · GND → GND · SDA → **D2** · SCL → **D1** | ✅ 0–100 % RH, ±1.8 %, tolerates condensation (SHT40 has a heater) |
+| DHT22 / AM2302 (white) | VCC → 3V3 · OUT → **D2** (J3 SDA) · GND → GND | ⚠️ 0–100 % RH, ±2–5 %, slow to recover after condensing |
+| DHT11 (blue) | VCC → 3V3 · OUT → **D2** (J3 SDA) · GND → GND | ⚠️ only 20–90 % RH, ±5 %, 1 % steps. It saturates during a shower, but it's fine for a first measurement run |
+
+The 3-pin DHT modules already have the pull-up resistor on board. Leave J3's SCL pin empty. The detected type shows on the dashboard, in `/api/status` (`sensor.type`) and in `bathfan_build_info{sensor=…}`.
 
 ### Perfboard layout
 

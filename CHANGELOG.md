@@ -1,5 +1,10 @@
 # Changelog
 
+## v26.12.21.3
+- Sensor auto-detect now also supports DHT11 and DHT22/AM2302 (single-wire, OUT on D2); SHT3x/SHT4x still preferred
+- `sht.*` renamed to `sensor.*` (`HumSensor`)
+- README: Sensor options table
+
 ## v26.12.21.2
 - `tools/flash.py`: build or use a CI .bin, auto-detect the CP2102/CH340 port, esptool v4/v5 syntax, optional erase and serial monitor
 - README: Flashing section (venv on Ubuntu, troubleshooting)
