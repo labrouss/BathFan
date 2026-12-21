@@ -20,7 +20,7 @@ import urllib.request
 from datetime import datetime
 
 FIELDS = ["time", "epoch", "rh", "temp_c", "dew_c", "baseline", "excess", "mode", "state",
-          "fan_duty", "fan_rpm", "fan_on", "fan_fault", "sensor", "sensor_ok", "rssi", "uptime_s"]
+          "fan_duty", "fan_rpm", "fan_on", "fan_fault", "sensor", "sensor_ok", "rssi", "uptime_s", "reset_reason"]
 EVENT_FIELDS = ["start", "start_epoch", "duration_s", "baseline", "peak", "clear_after_peak_s", "trigger", "end"]
 STATES = ["idle", "running", "overrun", "cooldown", "manual", "fault"]
 TRIG = {"r": "rise", "a": "absolute"}
@@ -75,7 +75,7 @@ def status_row(s):
         "fan_duty": fan.get("duty", ""), "fan_rpm": fan.get("rpm", ""),
         "fan_on": int(bool(fan.get("powered"))), "fan_fault": int(bool(fan.get("fault"))),
         "sensor": sen.get("type", ""), "sensor_ok": int(bool(sen.get("ok"))),
-        "rssi": s.get("rssi", ""), "uptime_s": s.get("uptime", ""),
+        "rssi": s.get("rssi", ""), "uptime_s": s.get("uptime", ""), "reset_reason": s.get("resetReason", ""),
     }
 
 
@@ -137,7 +137,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"backfill failed: {e}")
 
-    down_since, n, last_ev = None, 0, 0
+    down_since, n, last_ev, last_up = None, 0, 0, None
     while True:
         t0 = time.time()
         try:
@@ -147,6 +147,10 @@ def main():
             if down_since:
                 print(f"{iso(time.time())}  device back after {int(time.time() - down_since)} s")
                 down_since = None
+            up = row["uptime_s"]
+            if isinstance(up, int) and last_up is not None and up < last_up:
+                print(f"{row['time']}  ⚠ device REBOOTED (uptime {last_up} -> {up} s, reason: {row['reset_reason']})")
+            last_up = up if isinstance(up, int) else last_up
             if n % 30 == 1:
                 print(f"{row['time']}  RH {row['rh']}%  T {row['temp_c']}°C  base {row['baseline']}  "
                       f"{row['state']}  fan {row['fan_duty']}%   ({n} rows)")

@@ -50,6 +50,7 @@ static void handleStatus() {
   doc["uptime"] = millis() / 1000;
   doc["time"] = epochNow();
   doc["heap"] = ESP.getFreeHeap();
+  doc["resetReason"] = ESP.getResetReason();
 
   JsonObject s = doc["sensor"].to<JsonObject>();
   s["ok"] = app.sensorOk;
@@ -225,7 +226,8 @@ static void handleMetrics() {
   g("bathfan_uptime_seconds", "Uptime", "gauge", String(millis() / 1000));
   g("bathfan_free_heap_bytes", "Free heap", "gauge", String(ESP.getFreeHeap()));
   m += "# HELP bathfan_build_info Firmware build\n# TYPE bathfan_build_info gauge\n";
-  m += "bathfan_build_info{version=\"" FW_VERSION "\",sensor=\""; m += app.sensor.typeName(); m += "\"} 1\n";
+  m += "bathfan_build_info{version=\"" FW_VERSION "\",sensor=\""; m += app.sensor.typeName();
+  m += "\",reset_reason=\""; m += ESP.getResetReason(); m += "\"} 1\n";
   server.send(200, "text/plain; version=0.0.4", m);
 }
 

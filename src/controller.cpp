@@ -25,6 +25,14 @@ void Controller::begin(Fan* fan, EventLog* events) {
 }
 
 // ---- baseline --------------------------------------------------------------
+void Controller::seedBaseline(float b) {
+  if (isnan(b) || b < 0 || b > 100) return;
+  _baseline = b;
+  _win[0] = b;
+  _winHead = 1;
+  _winCount = 1;
+}
+
 void Controller::minuteTick() {
   // Only idle minutes describe the room's "normal" humidity
   if (_state != ST_IDLE || isnan(_baseline)) return;
@@ -116,7 +124,14 @@ void Controller::update(float rh, float tempC, bool valid) {
   if (valid) {
     _rh = rh;
     _t = tempC;
-    if (isnan(_baseline)) { _baseline = rh; _win[0] = rh; _winHead = 1; _winCount = 1; }
+    if (isnan(_baseline)) {
+      // No saved baseline (cold start). Never assume a humid reading is "normal":
+      // if we boot mid-shower, cap the starting baseline below the trigger levels.
+      float b = rh;
+      float cap = settings.absOn - settings.riseOn;
+      if (b > cap) b = cap;
+      seedBaseline(b);
+    }
   }
 
   // Manual modes run regardless of the sensor

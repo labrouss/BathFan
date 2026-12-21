@@ -21,6 +21,30 @@ static WiFiManagerParameter pAdminPass("adminpass", "Admin password for BathFan 
 static uint32_t lastSensor = 0, lastMinute = 0, lastSensorRetry = 0;
 static bool netStarted = false;
 
+// Baseline kept in RTC user memory: survives resets, crashes, OTA and the watchdog (not power loss).
+// The first 128 bytes of RTC user memory are used by OTA, so start at block 32 (byte 128).
+struct RtcState { uint32_t magic; float baseline; uint32_t check; };
+static const uint32_t RTC_MAGIC = 0xBA7F0001;
+static const uint32_t RTC_BLOCK = 32;
+
+static void rtcSave(float baseline) {
+  if (isnan(baseline)) return;
+  RtcState s{RTC_MAGIC, baseline, 0};
+  uint32_t b; memcpy(&b, &baseline, 4);
+  s.check = RTC_MAGIC ^ b ^ 0x5A5A5A5A;
+  ESP.rtcUserMemoryWrite(RTC_BLOCK, (uint32_t*)&s, sizeof(s));
+}
+
+static bool rtcLoad(float& baseline) {
+  RtcState s;
+  if (!ESP.rtcUserMemoryRead(RTC_BLOCK, (uint32_t*)&s, sizeof(s))) return false;
+  uint32_t b; memcpy(&b, &s.baseline, 4);
+  if (s.magic != RTC_MAGIC || s.check != (RTC_MAGIC ^ b ^ 0x5A5A5A5A)) return false;
+  if (isnan(s.baseline) || s.baseline < 1 || s.baseline > 100) return false;
+  baseline = s.baseline;
+  return true;
+}
+
 float dewPoint(float tC, float rh) {
   if (rh <= 0) return NAN;
   const float a = 17.62f, b = 243.12f;
@@ -77,6 +101,7 @@ static void readSensor() {
 
 static void recordMinute() {
   app.ctrl.minuteTick();
+  rtcSave(app.ctrl.baseline());
   HistSample h;
   h.rh10     = app.sensorOk ? (uint16_t)roundf(app.rh * 10) : 0;
   h.t10      = app.sensorOk ? (int16_t)roundf(app.tempC * 10) : 0;
@@ -97,6 +122,7 @@ void setup() {
 
   Serial.begin(115200);
   Serial.printf("\n\n%s v%s\n", FW_NAME, FW_VERSION);
+  Serial.printf("[boot] reset reason: %s\n", ESP.getResetReason().c_str());
 
   if (!LittleFS.begin()) { LittleFS.format(); LittleFS.begin(); }
   if (!settingsLoad()) Serial.println("[cfg] defaults");
@@ -105,6 +131,11 @@ void setup() {
   app.fan.setDuty(0, false);
   app.events.begin();
   app.ctrl.begin(&app.fan, &app.events);
+  {
+    float b;
+    if (rtcLoad(b)) { app.ctrl.seedBaseline(b); Serial.printf("[boot] baseline %.1f %% restored\n", b); }
+    else Serial.println("[boot] no saved baseline (power-on)");
+  }
 
   if (app.sensor.begin()) Serial.printf("[sensor] %s\n", app.sensor.typeName());
   else Serial.printf("[sensor] none found: %s\n", app.sensor.diag());

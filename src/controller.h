@@ -16,6 +16,7 @@ public:
   // called after every sensor read (valid=false on sensor fault)
   void  update(float rh, float tempC, bool valid);
   void  minuteTick();               // feeds the baseline window
+  void  seedBaseline(float b);      // restore a baseline saved before a restart
   void  setMode(Mode m);
 
   Mode     mode() const { return _mode; }

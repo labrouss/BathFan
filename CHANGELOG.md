@@ -1,5 +1,10 @@
 # Changelog
 
+## v26.12.21.6
+- **Fix:** a reboot during a shower set the baseline to the shower humidity (seen at 95 %), so the fan ran on the absolute trigger only at reduced duty.
+  The baseline is now kept in RTC memory across resets/crashes/OTA, and on a cold start it is capped at `absOn − riseOn`.
+- Reset reason in the serial log, `/api/status` (`resetReason`), `bathfan_build_info{reset_reason=…}` and the logger CSV; the logger flags reboots.
+
 ## v26.12.21.5
 - **Fix:** default Boost and Manual "On" duties were 0 (lost in v26.12.19.2); now 100 % and 50 %
 - `tools/logger.py`: poll the device into daily CSV files + shower events CSV (stdlib only, backfill, survives drops)
