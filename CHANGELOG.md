@@ -1,5 +1,10 @@
 # Changelog
 
+## v26.12.21.5
+- **Fix:** default Boost and Manual "On" duties were 0 (lost in v26.12.19.2); now 100 % and 50 %
+- `tools/logger.py`: poll the device into daily CSV files + shower events CSV (stdlib only, backfill, survives drops)
+- `tools/plot.py`: chart a CSV (humidity, baseline, temperature, duty, shaded runs)
+
 ## v26.12.21.4
 - DHT detection diagnostics on serial and in `/api/status` (`sensor.diag`): idle level, response, bit timeouts, checksum + raw bytes
 - Wider DHT timing windows (slow DHT11 clones)

@@ -205,6 +205,33 @@ python3 -m venv ~/esptool-venv && ~/esptool-venv/bin/pip install esptool pyseria
 
 After the first flash, updates can also go over Wi-Fi at `http://bathfan.local/update`, or with `pio run -e d1_mini_ota -t upload`.
 
+## Logging to CSV
+
+The device keeps only 24 h of 1-minute samples in RAM. For longer or finer logs, run the logger on any PC on the same network. It uses only the Python standard library:
+
+```bash
+python tools/logger.py --backfill                     # bathfan.local, every 10 s, one CSV per day
+python tools/logger.py --host 192.168.10.30 --interval 5 --out shower-test.csv
+```
+
+| File | Contents |
+|---|---|
+| `bathfan-YYYY-MM-DD.csv` | time, RH, temperature, dew point, baseline, excess, mode, state, fan duty/RPM, sensor, RSSI |
+| `bathfan-events.csv` | one row per shower: start, duration, baseline → peak, time to clear, trigger/end. No duplicates across restarts |
+
+- `--backfill` first writes the device's stored 24 h (1-min rows, `mode = (history)`).
+- The logger keeps running through Wi-Fi drops and reboots: it notes the gap and carries on. Stop it with `Ctrl+C`.
+- Run it unattended with `nohup python3 tools/logger.py &`, `tmux`, or a systemd user service.
+
+**Plot** (needs `pip install matplotlib`). Running and overrun periods are shaded:
+
+```bash
+python tools/plot.py bathfan-2026-12-21.csv                       # window
+python tools/plot.py "bathfan-2026-12-*.csv" --from "2026-12-21 07:00" --to "2026-12-21 09:00" -o shower.png
+```
+
+**Measuring without a fan:** leave the mode on **Auto**. With nothing connected to the fan pins it works as a dry run: the controller still detects showers and logs events with the duty it *would* use.
+
 ## First boot
 
 1. Flash: `python tools/flash.py --bin <CI .bin> --monitor` (see Flashing).

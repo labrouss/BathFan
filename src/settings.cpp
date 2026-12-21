@@ -12,7 +12,8 @@ void settingsDefaults(Settings& s) {
   s.adminPass[0] = 0;
   s.riseOn = 8;  s.riseOff = 5;  s.riseFull = 25;
   s.absOn = 75;  s.absHyst = 5;
-  s.minDuty = 20; s.maxDuty = 55; s.overrunDuty = 20;   // tuned for Delta PFC1212DE (very strong) s.boostDuty = 100; s.manualDuty = 50;
+  // duties tuned for the Delta PFC1212DE (very strong fan)
+  s.minDuty = 20; s.maxDuty = 55; s.overrunDuty = 20; s.boostDuty = 100; s.manualDuty = 50;
   s.minRunMin = 5; s.overrunMin = 10; s.maxRunMin = 60; s.boostMin = 15;
   s.baselineWindowMin = 30; s.cooldownMin = 30;
   s.rhOffset = 0; s.tempOffset = 0;
