@@ -83,6 +83,8 @@ a{color:var(--blue)}
 <label>Overrun after clear<input name="overrunMin" type="number"></label>
 <label>Maximum run<input name="maxRunMin" type="number"></label>
 <label>Cooldown after max run<input name="cooldownMin" type="number"></label>
+<label>Plateau stop: drop below (RH points, 0 = off)<input name="plateauDrop" type="number" step="0.5"></label>
+<label>Plateau window (min)<input name="plateauMin" type="number"></label>
 <label>Boost length<input name="boostMin" type="number"></label>
 <h3>Calibration &amp; health</h3>
 <label>RH offset<input name="rhOffset" type="number" step="0.1"></label>
@@ -134,7 +136,7 @@ function draw(){const c=$('#ch'),dpr=window.devicePixelRatio||1,W=c.clientWidth,
  const line=(f,col,dash,yy)=>{g.beginPath();g.setLineDash(dash);d.forEach((r,i)=>i?g.lineTo(x(i),(yy||y)(f(r))):g.moveTo(x(i),(yy||y)(f(r))));g.strokeStyle=col;g.lineWidth=dash.length?1.2:2;g.stroke();g.setLineDash([])};
  line(r=>r[4],'#8b98a5',[4,4]);line(r=>r[1],'rgba(255,92,92,.8)',[],yt);line(r=>r[0],'#4aa3ff',[])}
 async function events(){try{const e=await (await fetch('/api/events')).json();const tb=$('#ev');if(!e.events.length)return;
- const tr={r:'rise',a:'absolute'},en={n:'normal',m:'max runtime',u:'manual override',s:'sensor fault'};
+ const tr={r:'rise',a:'absolute'},en={n:'normal',p:'plateau',m:'max runtime',u:'manual override',s:'sensor fault'};
  tb.innerHTML=e.events.map(v=>`<tr><td>${fmtTime(v.start)}</td><td>${fmtDur(v.duration)}</td><td>${v.baseline.toFixed(1)} → <b>${v.peak.toFixed(1)}</b> %</td><td>${fmtDur(v.clear)}</td><td>${tr[v.trigger]||v.trigger} / ${en[v.end]||v.end}</td></tr>`).join('')}catch(e){}}
 async function loadSettings(){try{const r=await fetch('/api/settings');if(!r.ok)return;const s=await r.json();const f=$('#sf');
  for(const el of f.elements){if(!(el.name in s))continue;if(el.type==='checkbox')el.checked=!!s[el.name];else if(el.name!=='adminPass')el.value=s[el.name]}}catch(e){}}

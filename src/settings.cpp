@@ -16,6 +16,7 @@ void settingsDefaults(Settings& s) {
   s.minDuty = 20; s.maxDuty = 55; s.overrunDuty = 20; s.boostDuty = 100; s.manualDuty = 50;
   s.minRunMin = 5; s.overrunMin = 10; s.maxRunMin = 60; s.boostMin = 15;
   s.baselineWindowMin = 30; s.cooldownMin = 30;
+  s.plateauDrop = 2; s.plateauMin = 15;
   s.rhOffset = 0; s.tempOffset = 0;
   s.minRpmAlarm = 300;
   s.kickStart = false;
@@ -41,6 +42,8 @@ void settingsToJson(JsonObject o) {
   o["boostMin"] = settings.boostMin;
   o["baselineWindowMin"] = settings.baselineWindowMin;
   o["cooldownMin"] = settings.cooldownMin;
+  o["plateauDrop"] = settings.plateauDrop;
+  o["plateauMin"] = settings.plateauMin;
   o["rhOffset"] = settings.rhOffset;
   o["tempOffset"] = settings.tempOffset;
   o["minRpmAlarm"] = settings.minRpmAlarm;
@@ -92,6 +95,8 @@ String settingsFromJson(JsonObjectConst o) {
     takeNum(o, "boostMin", n.boostMin, 1, 240, err) &&
     takeNum(o, "baselineWindowMin", n.baselineWindowMin, 5, 60, err) &&
     takeNum(o, "cooldownMin", n.cooldownMin, 0, 240, err) &&
+    takeNum(o, "plateauDrop", n.plateauDrop, 0, 20, err) &&
+    takeNum(o, "plateauMin", n.plateauMin, 5, 55, err) &&
     takeNum(o, "rhOffset", n.rhOffset, -20, 20, err) &&
     takeNum(o, "tempOffset", n.tempOffset, -10, 10, err) &&
     takeNum(o, "minRpmAlarm", n.minRpmAlarm, 0, 20000, err);

@@ -24,7 +24,7 @@ FIELDS = ["time", "epoch", "rh", "temp_c", "dew_c", "baseline", "excess", "mode"
 EVENT_FIELDS = ["start", "start_epoch", "duration_s", "baseline", "peak", "clear_after_peak_s", "trigger", "end"]
 STATES = ["idle", "running", "overrun", "cooldown", "manual", "fault"]
 TRIG = {"r": "rise", "a": "absolute"}
-END = {"n": "normal", "m": "max runtime", "u": "manual override", "s": "sensor fault"}
+END = {"n": "normal", "p": "plateau", "m": "max runtime", "u": "manual override", "s": "sensor fault"}
 
 
 def get(base, path, timeout):

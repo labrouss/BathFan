@@ -33,7 +33,7 @@ struct ShowerEvent {
   float    peak;
   uint16_t clearS;       // seconds from peak until "clear"
   char     trigger;      // 'r' rise, 'a' absolute
-  char     end;          // 'n' normal, 'm' max runtime, 'u' user override, 's' sensor fault
+  char     end;          // 'n' normal, 'p' plateau, 'm' max runtime, 'u' user override, 's' sensor fault
 };
 
 class EventLog {

@@ -20,6 +20,10 @@ struct Settings {
   // Timers (minutes)
   uint16_t minRunMin, overrunMin, maxRunMin, boostMin, baselineWindowMin, cooldownMin;
 
+  // Plateau stop: RH fell less than plateauDrop points in plateauMin minutes -> as dry as it gets
+  float    plateauDrop;        // 0 = disabled
+  uint16_t plateauMin;
+
   // Calibration
   float    rhOffset, tempOffset;
 

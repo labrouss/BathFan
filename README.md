@@ -246,11 +246,13 @@ Without a password, anyone on your LAN can change settings. Set one in Settings,
 | State | Fan | Leaves when |
 |---|---|---|
 | **idle** | off | RH ≥ baseline + `riseOn` **or** RH ≥ `absOn` → running |
-| **running** | `minDuty` → `maxDuty` in proportion to RH above baseline | RH ≤ baseline + `riseOff` (and < `absOn` − `absHyst`) after `minRunMin` → overrun |
-| **overrun** | `overrunDuty` | `overrunMin` passes → idle (logs a shower event), or RH rises again → running |
+| **running** | `minDuty` → `maxDuty` in proportion to RH above baseline | RH ≤ baseline + `riseOff` (and < `absOn` − `absHyst`) after `minRunMin` → overrun. **Or plateau:** RH is below both start thresholds and fell less than `plateauDrop` points in the last `plateauMin` minutes → overrun |
+| **overrun** | `overrunDuty` | `overrunMin` passes → idle (logs a shower event, end = *normal* or *plateau*; after a plateau the current RH becomes the new baseline), or RH rises again → running |
 | **cooldown** | off | Entered at `maxRunMin`; triggers ignored for `cooldownMin` and the baseline is reset |
 | **manual** | On / Off / Boost | Mode set back to Auto (Boost expires by itself) |
 | **fault** | off | Sensor fault in Auto; recovers automatically when the sensor answers |
+
+**Plateau stop** (default: less than 2 points drop in 15 min): this ends a run when the fan has stopped making progress, for example on a humid day when the outside air is too damp for the room to dry further. Without it, such runs would only end at `maxRunMin`. Set `plateauDrop` = 0 to disable it.
 
 **Baseline** = the lowest RH over the last `baselineWindowMin` idle minutes. It follows the seasons by itself, so 70% means "shower" in winter but not in a humid summer.
 

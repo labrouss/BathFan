@@ -34,8 +34,12 @@ void Controller::seedBaseline(float b) {
 }
 
 void Controller::minuteTick() {
+  if (isnan(_baseline)) return;
+  _hist[_histHead] = _rh;                      // every minute, for plateau detection
+  _histHead = (_histHead + 1) % 60;
+  if (_histCount < 60) _histCount++;
   // Only idle minutes describe the room's "normal" humidity
-  if (_state != ST_IDLE || isnan(_baseline)) return;
+  if (_state != ST_IDLE) return;
   _win[_winHead] = _rh;
   _winHead = (_winHead + 1) % 60;
   if (_winCount < 60) _winCount++;
@@ -51,6 +55,22 @@ float Controller::baselineFromWindow() const {
     if (_win[idx] < m) m = _win[idx];
   }
   return m;
+}
+
+// RH has fallen less than plateauDrop points over the last plateauMin minutes of this run
+bool Controller::plateauReached(uint32_t runMs) const {
+  if (settings.plateauDrop <= 0) return false;
+  uint16_t m = settings.plateauMin;
+  if (runMs < (uint32_t)m * 60000UL || _histCount <= m) return false;
+  float then = _hist[(_histHead + 60 - 1 - m) % 60];
+  return (then - _rh) < settings.plateauDrop;
+}
+
+// Accept current conditions as the room's normal level (after max-run or plateau)
+void Controller::rebaseline() {
+  for (uint8_t i = 0; i < 60; i++) _win[i] = _rh;
+  _winCount = 60;
+  _baseline = _rh;
 }
 
 // ---- helpers ---------------------------------------------------------------
@@ -80,6 +100,7 @@ void Controller::applyDuty(uint8_t pct) {
 
 void Controller::startRun(char trigger, uint32_t now) {
   _state = ST_RUNNING;
+  _plateau = false;
   _runStart = now;
   _peak = _rh;
   _peakAt = now;
@@ -170,24 +191,26 @@ void Controller::update(float rh, float tempC, bool valid) {
       if (_rh > _peak) { _peak = _rh; _peakAt = now; }
       if (runMs >= (uint32_t)settings.maxRunMin * 60000UL) {
         finishRun('m', now);
-        // Re-baseline to current conditions so it doesn't instantly retrigger
-        for (uint8_t i = 0; i < 60; i++) _win[i] = _rh;
-        _winCount = 60;
-        _baseline = _rh;
+        rebaseline();                 // so it doesn't instantly retrigger
         _state = ST_COOLDOWN;
         _cooldownStart = now;
         break;
       }
       if (_state == ST_RUNNING) {
-        if (isClear && runMs >= (uint32_t)settings.minRunMin * 60000UL) {
+        bool minDone = runMs >= (uint32_t)settings.minRunMin * 60000UL;
+        bool stalled = minDone && !triggerRise && !triggerAbs && plateauReached(runMs);
+        if ((isClear && minDone) || stalled) {
           _state = ST_OVERRUN;
           _overrunStart = now;
           _clearAt = now;
+          _plateau = stalled && !isClear;
         }
       } else {  // OVERRUN
-        if (triggerRise || triggerAbs) { _state = ST_RUNNING; _clearAt = 0; }   // someone showers again
+        if (triggerRise || triggerAbs) { _state = ST_RUNNING; _clearAt = 0; _plateau = false; }   // someone showers again
         else if (now - _overrunStart >= (uint32_t)settings.overrunMin * 60000UL) {
-          finishRun('n', now);
+          finishRun(_plateau ? 'p' : 'n', now);
+          if (_plateau) rebaseline();   // the fan can't get lower: treat this as the new normal
+          _plateau = false;
           _state = ST_IDLE;
         }
       }

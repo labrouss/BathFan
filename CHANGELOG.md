@@ -1,5 +1,10 @@
 # Changelog
 
+## v26.12.21.7
+- **Plateau stop:** a run goes to overrun when RH is below both start thresholds and fell less than `plateauDrop` points (default 2) in the last `plateauMin` minutes (default 15). The event ends with `plateau`, and the current RH becomes the new baseline.
+  On the 21/12 log this ends the run at 15:06 instead of the 60-min limit at 15:18.
+- New settings `plateauDrop` (0 = off) and `plateauMin`; the UI, events table and logger know the `plateau` end reason.
+
 ## v26.12.21.6
 - **Fix:** a reboot during a shower set the baseline to the shower humidity (seen at 95 %), so the fan ran on the absolute trigger only at reduced duty.
   The baseline is now kept in RTC memory across resets/crashes/OTA, and on a cold start it is capped at `absOn − riseOn`.

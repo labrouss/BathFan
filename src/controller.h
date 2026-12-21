@@ -55,4 +55,11 @@ private:
   // baseline window: one RH value per idle minute
   float     _win[60];
   uint8_t   _winHead = 0, _winCount = 0;
+
+  // last 60 minutes of RH (every minute, any state) for plateau detection
+  float     _hist[60];
+  uint8_t   _histHead = 0, _histCount = 0;
+  bool      _plateau = false;          // current overrun was entered by the plateau rule
+  bool      plateauReached(uint32_t runMs) const;
+  void      rebaseline();
 };
