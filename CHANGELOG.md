@@ -1,0 +1,43 @@
+# Changelog
+
+## v26.12.21.2
+- `tools/flash.py`: build or use a CI .bin, auto-detect the CP2102/CH340 port, esptool v4/v5 syntax, optional erase and serial monitor
+- README: Flashing section (venv on Ubuntu, troubleshooting)
+
+## v26.12.21.1
+- Perfboard layout (`docs/layout.svg`, `tools/layout.py`): hole-by-hole placement for 70×100 mm board, 2 jumper wires
+- README: placement table, build order, test points
+- J3 pin order is now SCL, SDA, n/c, 3V3, GND (no crossing traces); connection diagram and schematic updated
+
+## v26.12.20.4
+- U2 is now the 7805-pinout switching 5 V module (5.5–32 V in, 1 A); added C1 100 µF input capacitor
+- Schematic, connection diagram, parts and connection lists updated
+
+## v26.12.20.3
+- Docs: NodeMCU v1.0 (Amica) as the primary board: VIN for 5 V, 1×15 headers, pin table, boot-pin notes
+- Schematic and connection diagram updated (U1 = NodeMCU, VIN)
+
+## v26.12.20.2
+- README: connection diagram (`docs/wiring.svg`) showing PSU, board, fan and sensor wiring with wire colours
+- `tools/wiring.py` regenerates it (no dependencies)
+
+## v26.12.20.1
+- README: full schematic (`docs/schematic.svg`), parts list with reference designators, transistor pinouts, connection list, relay alternative
+- `tools/schematic.py` regenerates the schematic (schemdraw)
+- Parts updated to Grobotronics stock: FQP27P06, BC547, BS170, 1N5822, MP1584 5 V
+
+## v26.12.19.2
+- Default `FAN_PWM_INVERT=1`: PWM through a 2N7000/BSS138 (Delta fans pull PWM to 5 V)
+- Default duties tuned for Delta PFC1212DE: min 20 %, max 55 %, overrun 20 %
+- README: PFC1212DE notes, blue/yellow identification test, PWM driver wiring
+
+## v26.12.19.1 — first release
+- SHT3x / SHT4x auto-detect (0x44 / 0x45), EMA smoothing, offsets, hot-plug recovery
+- Baseline-relative control (rolling idle minimum) with absolute backstop
+- States: idle → running (proportional duty) → overrun → idle; max runtime → cooldown
+- Modes: Auto / On / Off / Boost (timed)
+- 4-pin fan: 25 kHz PWM, high-side power switch, tach RPM, fan-fault detection, optional kick-start
+- Web dashboard (no CDN), 24 h chart, shower event log (last 50, in flash), settings page
+- `/api/status`, `/api/history`, `/api/events`, `/metrics` (Prometheus) for Fudo
+- Wi-Fi captive portal (non-blocking: control runs without Wi-Fi), mDNS, NTP, ArduinoOTA + web OTA
+- GitHub Actions build for d1_mini and nodemcuv2, release on tag
