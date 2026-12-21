@@ -63,7 +63,7 @@ bool HumSensor::begin() {
   // 1) SHT3x / SHT4x on I2C
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);
-  if (probeSht(0x44) || probeSht(0x45)) return true;
+  if (probeSht(0x44) || probeSht(0x45)) { snprintf(_diag, sizeof(_diag), "SHT at 0x%02X", _addr); return true; }
   _addr = 0x44;
 
   // 2) DHT11 / DHT22 on the SDA pin (D2)
@@ -71,13 +71,14 @@ bool HumSensor::begin() {
   if (millis() < 1500) delay(1500 - millis());     // DHT needs ~1 s after power-up
   uint8_t d[5];
   for (uint8_t attempt = 0; attempt < 3; attempt++) {
+    if (attempt) delay(1100);
     if (dhtRaw(d)) {
       // DHT22 sends RH x10 as 16 bits -> high byte <= 3 (<= 100.0 %).
       // DHT11 sends integer RH in byte 0 (20..95 %), so byte 0 > 3.
       _type = (d[0] > 3) ? DHT11 : DHT22;
       return true;
     }
-    delay(1100);
+    Serial.printf("[sensor] no SHT on I2C; %s\n", _diag);
   }
   return false;
 }
@@ -137,30 +138,50 @@ bool HumSensor::dhtRaw(uint8_t d[5]) {
   const uint8_t pin = PIN_SDA;
   uint32_t dur[80];
 
+  pinMode(pin, INPUT_PULLUP);
+  delayMicroseconds(50);
+  if (digitalRead(pin) == LOW) {
+    snprintf(_diag, sizeof(_diag), "DHT: D2 is held LOW while idle (OUT/GND swapped? short?)");
+    return false;
+  }
+
   pinMode(pin, OUTPUT);
   digitalWrite(pin, LOW);
   delay(20);                                    // start signal (DHT11 needs >= 18 ms)
 
+  int stage = 0, bit = -1;
   noInterrupts();                               // ~5 ms of tight timing
   pinMode(pin, INPUT_PULLUP);
-  delayMicroseconds(40);
-  bool ok = dhtWait(pin, HIGH, 100) != UINT32_MAX &&     // wait for the sensor to pull low
-            dhtWait(pin, LOW, 100) != UINT32_MAX &&      // 80 us low
-            dhtWait(pin, HIGH, 100) != UINT32_MAX;       // 80 us high
-  for (uint8_t i = 0; ok && i < 80; i += 2) {
-    dur[i]     = dhtWait(pin, LOW, 100);
-    dur[i + 1] = dhtWait(pin, HIGH, 100);
-    if (dur[i] == UINT32_MAX || dur[i + 1] == UINT32_MAX) ok = false;
+  if (dhtWait(pin, HIGH, 250) == UINT32_MAX) stage = 1;          // sensor never pulled low
+  else if (dhtWait(pin, LOW, 200) == UINT32_MAX) stage = 2;      // ~80 us response low
+  else if (dhtWait(pin, HIGH, 200) == UINT32_MAX) stage = 3;     // ~80 us response high
+  else {
+    for (uint8_t i = 0; i < 80; i += 2) {
+      dur[i]     = dhtWait(pin, LOW, 200);
+      dur[i + 1] = dhtWait(pin, HIGH, 200);
+      if (dur[i] == UINT32_MAX || dur[i + 1] == UINT32_MAX) { stage = 4; bit = i / 2; break; }
+    }
   }
   interrupts();
-  if (!ok) return false;
+
+  switch (stage) {
+    case 1: snprintf(_diag, sizeof(_diag), "DHT: no response on D2 (wiring: VCC->3V3, OUT->D2, GND->GND?)"); return false;
+    case 2: snprintf(_diag, sizeof(_diag), "DHT: response low phase timed out"); return false;
+    case 3: snprintf(_diag, sizeof(_diag), "DHT: response high phase timed out"); return false;
+    case 4: snprintf(_diag, sizeof(_diag), "DHT: data timed out at bit %d of 40", bit); return false;
+  }
 
   memset(d, 0, 5);
   for (uint8_t i = 0; i < 40; i++) {
     d[i / 8] <<= 1;
     if (dur[2 * i + 1] > dur[2 * i]) d[i / 8] |= 1;   // high longer than low -> 1
   }
-  return d[4] == (uint8_t)(d[0] + d[1] + d[2] + d[3]);
+  if (d[4] != (uint8_t)(d[0] + d[1] + d[2] + d[3])) {
+    snprintf(_diag, sizeof(_diag), "DHT: checksum error %02X %02X %02X %02X %02X", d[0], d[1], d[2], d[3], d[4]);
+    return false;
+  }
+  snprintf(_diag, sizeof(_diag), "DHT: ok %02X %02X %02X %02X %02X", d[0], d[1], d[2], d[3], d[4]);
+  return true;
 }
 
 bool HumSensor::readDht(float& tempC, float& rh) {

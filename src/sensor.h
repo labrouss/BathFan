@@ -13,11 +13,13 @@ public:
   Type        type() const { return _type; }
   const char* typeName() const;
   uint8_t     address() const { return _addr; }   // I2C address (SHT only)
+  const char* diag() const { return _diag; }       // why the last detection/read failed
 
 private:
   uint8_t  _addr = 0x44;
   Type     _type = NONE;
   uint32_t _lastDht = 0;
+  char     _diag[112] = "not probed yet";
 
   // SHT (I2C)
   bool probeSht(uint8_t addr);

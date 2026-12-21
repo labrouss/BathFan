@@ -55,6 +55,7 @@ static void handleStatus() {
   s["ok"] = app.sensorOk;
   s["type"] = app.sensor.typeName();
   s["errors"] = app.sensorErrors;
+  s["diag"] = app.sensor.diag();
   if (app.sensorOk) {
     s["rh"] = r1(app.rh);
     s["t"] = r1(app.tempC);

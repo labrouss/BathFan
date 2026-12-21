@@ -107,7 +107,7 @@ void setup() {
   app.ctrl.begin(&app.fan, &app.events);
 
   if (app.sensor.begin()) Serial.printf("[sensor] %s\n", app.sensor.typeName());
-  else Serial.println("[sensor] none found (SHT3x/SHT4x on D2/D1, or DHT11/DHT22 OUT on D2)");
+  else Serial.printf("[sensor] none found: %s\n", app.sensor.diag());
 
   // Wi-Fi: non-blocking portal so humidity control keeps running without Wi-Fi
   WiFi.mode(WIFI_STA);
@@ -151,7 +151,8 @@ void loop() {
   // Hot-plug / recovery: re-probe a missing or failed sensor every 30 s
   if (!app.sensorOk && now - lastSensorRetry >= 30000) {
     lastSensorRetry = now;
-    app.sensor.begin();
+    if (app.sensor.begin()) Serial.printf("[sensor] %s detected\n", app.sensor.typeName());
+    else Serial.printf("[sensor] retry: %s\n", app.sensor.diag());
   }
   if (now - lastMinute >= HISTORY_INTERVAL_S * 1000UL) {
     lastMinute += HISTORY_INTERVAL_S * 1000UL;

@@ -116,7 +116,7 @@ function render(){const s=S;$('#host').textContent=s.hostname+' · '+s.ip;$('#fw
  $('#rpm').textContent=s.fan.powered&&s.fan.tach?s.fan.rpm+' rpm':'';$('#run').textContent=s.run.seconds?'· '+fmtDur(s.run.seconds):'';
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===s.mode));
  $('#modesub').textContent=s.mode==='boost'?'Boost ends in '+fmtDur(s.boostRemaining):s.state==='cooldown'?'Cooldown '+fmtDur(s.cooldownRemaining):s.mode==='auto'?'Automatic control':'Manual override — automation paused';
- const al=[];if(!ok)al.push('Sensor fault — check wiring (SDA D2, SCL D1). Automatic mode keeps the fan off.');if(s.fan.fault)al.push('Fan fault — running but RPM below threshold.');
+ const al=[];if(!ok)al.push('Sensor fault: '+(s.sensor.diag||'')+'. Automatic mode keeps the fan off.');if(s.fan.fault)al.push('Fan fault — running but RPM below threshold.');
  const a=$('#alert');a.style.display=al.length?'block':'none';a.innerHTML=al.join('<br>')}
 async function history(){try{H=await (await fetch('/api/history')).json();draw()}catch(e){}}
 function draw(){const c=$('#ch'),dpr=window.devicePixelRatio||1,W=c.clientWidth,Hh=c.clientHeight;c.width=W*dpr;c.height=Hh*dpr;

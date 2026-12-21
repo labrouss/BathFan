@@ -1,5 +1,9 @@
 # Changelog
 
+## v26.12.21.4
+- DHT detection diagnostics on serial and in `/api/status` (`sensor.diag`): idle level, response, bit timeouts, checksum + raw bytes
+- Wider DHT timing windows (slow DHT11 clones)
+
 ## v26.12.21.3
 - Sensor auto-detect now also supports DHT11 and DHT22/AM2302 (single-wire, OUT on D2); SHT3x/SHT4x still preferred
 - `sht.*` renamed to `sensor.*` (`HumSensor`)
